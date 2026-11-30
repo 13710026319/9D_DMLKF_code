@@ -82,3 +82,6 @@
 1、完成了集中式实验。首先，在基站与车辆的距离较近的时候，才能突出高斯牛顿与牛顿直接的差异，因为高斯牛顿省略掉的是切向差异，半径大（距离大）的时候切向差异小；其次，加入一些俯仰、横滚姿态差异，有助于凸显SO3姿态表示相对于欧氏空间姿态表示的提升。
 2、回归到分布式实验，目前锁定了当前的DEKF_DIEKF_DMLKF_20_A数据集，非线性等级为I，属于是蜂窝型轨迹，车辆与基站之间的距离也算比较大，此时DMLKF已经可以远胜其他三者，固定参数为DMLKF_max_iter = 10，DMLKF_beta_inv = 70；DIEKF_ADMM_iter = 10，DIEKF_ADMM_rho = 50。
 
+
+2026.11.30
+1、今天参考论文Recursive Decentralized Collaborative Localization for Sparsely Communicating Robots 将其所提出的分布式协同定位EKF（CL_DEKF）复现了，该算法在论文中被证实其表现逼近集中式KEF。对比实验发现其表现良好，远胜于标准的DEKF，可视为原因：①、DEKF没有处理交叉协方差（数据乱伦问题），而CL_DEKF则是几乎精确追踪交叉协方差；②、对于实验中的双向相对测距，DEKF每个车本地只使用自己测邻居那一条作为更新，即一次UWB更新每个车只能更新一次。而CL_DEKF则 i->j 和 j->i 都有更新，对应于集中式EKF下两条有向相对测距对应两条UWB更新一致，这也是CL_DEKF 逼近 CEKF的原因。DEKF的做法相当于把相对测距数量砍半了。
