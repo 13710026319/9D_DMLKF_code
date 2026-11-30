@@ -1,6 +1,6 @@
 % =========================================================================
 % 脚本名称: compare_DEKF_DIEKF_DMLKF.m
-% 功能描述: 四算法同台对比测试脚本：DEKF vs. DIEKF vs. DIEKF_ADMM vs. DMLKF
+% 功能描述: 五算法同台对比测试脚本：DEKF vs. CL_DEKF vs. DIEKF vs. DIEKF_ADMM vs. DMLKF
 %           (仅计算、打印并保存各车辆在多批次上的平均位置 RMSE 表)
 % =========================================================================
 clc; clear; close all;
@@ -16,34 +16,34 @@ Anchor_Mask_flag = 1;                   % 基站掩码开关 (1: 三档基站掩
 % 1.2 数据与误差配置
 % 0.7 为保留 30% 未知零偏以破坏先验 (1.0 为完全补偿)
 bias_comp_ratio = 1;                    % IMU 零偏补偿比例
-data_ratio      = 1;                  % 每个批次的数据截取比例
+data_ratio      = 1;                    % 每个批次的数据截取比例
 
 % 1.3 数据集与运行控制标志
-dataset_id = 'DEKF_DIEKF_DMLKF_60_I';  % 数据集标识
-save_flag  = 0;                         % 是否保存实验结果至 CSV
+dataset_id = 'DEKF_DIEKF_DMLKF_20_A';  % 数据集标识
+save_flag  = 1;                         % 是否保存实验结果至 CSV
 run_flag   = 1;                         % 1: 运行实验; 0: 仅读取并打印已有结果
 
 % 1.4 算法超参数与迭代配置
-DIEKF_max_iter     = 3;                % DIEKF 本地高斯牛顿最大迭代次数
+DIEKF_max_iter     = 3;                 % DIEKF 本地高斯牛顿最大迭代次数
 
 % I级数据集参数
-DMLKF_max_iter     = 20;                % DMLKF 最大迭代次数 60s->20~30
-DMLKF_beta_inv     = 5;                % DMLKF 正则化步长参数 随数据集时常增加可适当降低 60s->5
-DMLKF_ALPHA_SAFETY = 2;                 % DMLKF 分布式更新步长安全系数 随数据集时常增加可适当提高 例如60s->2
+DMLKF_max_iter     = 10;                % DMLKF 20s->10 60s->20~30
+DMLKF_beta_inv     = 70;                % DMLKF 随数据集时常增加可适当降低 20s->70  60s->5
+DMLKF_ALPHA_SAFETY = 2;                 % DMLKF 随数据集时常增加可适当提高 20s->1 60s->2
 DMLKF_print_flag   = 0;                 % DMLKF 调试信息打印开关
 
-DIEKF_ADMM_iter    = 10;               % DIEKF_ADMM 外层 ADMM 迭代次数
-DIEKF_ADMM_GN_iter = 3;                % DIEKF_ADMM 内层高斯牛顿迭代次数
-DIEKF_ADMM_rho     = 10;                % DIEKF_ADMM 惩罚参数
+DIEKF_ADMM_iter    = 10;                % DIEKF_ADMM 外层 ADMM 迭代次数
+DIEKF_ADMM_GN_iter = 3;                 % DIEKF_ADMM 内层高斯牛顿迭代次数
+DIEKF_ADMM_rho     = 50;                % DIEKF_ADMM 惩罚参数
 
 % II级数据集参数
 % DMLKF_max_iter     = 30;                % DMLKF 最大迭代次数
-% DMLKF_beta_inv     = 5;                % DMLKF 正则化步长参数
+% DMLKF_beta_inv     = 5;                 % DMLKF 正则化步长参数
 % DMLKF_print_flag   = 0;                 % DMLKF 调试信息打印开关
-% DMLKF_ALPHA_SAFETY = 1.5;                 % DMLKF 分布式更新步长安全系数
-% 
-% DIEKF_ADMM_iter    = 10;               % DIEKF_ADMM 外层 ADMM 迭代次数
-% DIEKF_ADMM_GN_iter = 3;                % DIEKF_ADMM 内层高斯牛顿迭代次数
+% DMLKF_ALPHA_SAFETY = 1.5;               % DMLKF 分布式更新步长安全系数
+%
+% DIEKF_ADMM_iter    = 10;                % DIEKF_ADMM 外层 ADMM 迭代次数
+% DIEKF_ADMM_GN_iter = 3;                 % DIEKF_ADMM 内层高斯牛顿迭代次数
 % DIEKF_ADMM_rho     = 10;                % DIEKF_ADMM 惩罚参数
 
 %% 2. 路径配置与数据集加载
@@ -63,11 +63,11 @@ if run_flag == 0
         opts = detectImportOptions(result_file);
         opts.VariableTypes{1} = 'string';
         saved_result = readtable(result_file, opts);
-        
-        if ~all(ismember({'DIEKF', 'DIEKF_ADMM'}, saved_result.Properties.VariableNames))
-            error('检测到旧版 CSV 结果文件（缺少 DIEKF 或 DIEKF_ADMM 列），请先将 run_flag 设为 1 重新运行并保存结果！');
+
+        if ~all(ismember({'CL_DEKF', 'DIEKF', 'DIEKF_ADMM'}, saved_result.Properties.VariableNames))
+            error('检测到旧版 CSV 结果文件（缺少 CL_DEKF、DIEKF 或 DIEKF_ADMM 列），请先将 run_flag 设为 1 重新运行并保存结果！');
         end
-        
+
         % 尝试获取批次数量以保持表头打印完全一致
         if exist(data_file, 'file')
             S_meta = load(data_file, 'repeat_time');
@@ -136,7 +136,7 @@ else
     fprintf('>> 检测到 I 级数据集：无初始位置偏差 (默认零误差初值)\n');
 end
 
-% 2.6 提取传感器噪声协方差参数（确保四个算法条件完全一致）
+% 2.6 提取传感器噪声协方差参数（确保五个算法条件完全一致）
 Noise.IMU_Sigma_a   = S.IMU_noise_params.sigma_na^2 * eye(3);
 Noise.IMU_Sigma_w   = S.IMU_noise_params.sigma_nw^2 * eye(3);
 Noise.UWB_sigma_anc = S.UWB_noise_params.sigma_anc;
@@ -149,9 +149,10 @@ Noise.UWB_sigma_rel = S.UWB_noise_params.sigma_rel;
     Vehicle_num, Anchor_num, neighbor_k, Anchor_Mask_flag);
 
 
-%% 4. 逐批次独立运行四个滤波器
+%% 4. 逐批次独立运行五个滤波器
 % -------------------------------------------------------------------------
 rmse_p_dekf_all       = zeros(Vehicle_num, repeat_count);
+rmse_p_cl_dekf_all    = zeros(Vehicle_num, repeat_count);
 rmse_p_diekf_all      = zeros(Vehicle_num, repeat_count);
 rmse_p_diekf_admm_all = zeros(Vehicle_num, repeat_count);
 rmse_p_dmlkf_all      = zeros(Vehicle_num, repeat_count);
@@ -165,7 +166,7 @@ for r = 1:repeat_count
 
     init_pos_err_r = initial_pos_err_all(:, :, r);
 
-    % 运行四种滤波算法并获取各车 RMSE
+    % 运行五种滤波算法并获取各车 RMSE
     batch_result = run_batch( ...
         batch_trajectories, anchors, Anchor_Mask, V2V_Mask, ...
         Vehicle_num, Anchor_num, N_steps_use, bias_comp_ratio, Noise, ...
@@ -177,6 +178,7 @@ for r = 1:repeat_count
 
     % 记录当前批次各车辆的位置 RMSE
     rmse_p_dekf_all(:, r)       = batch_result.rmse_p_dekf;
+    rmse_p_cl_dekf_all(:, r)    = batch_result.rmse_p_cl_dekf;
     rmse_p_diekf_all(:, r)      = batch_result.rmse_p_diekf;
     rmse_p_diekf_admm_all(:, r) = batch_result.rmse_p_diekf_admm;
     rmse_p_dmlkf_all(:, r)      = batch_result.rmse_p_dmlkf;
@@ -187,6 +189,7 @@ end
 % -------------------------------------------------------------------------
 % 计算每辆车在所有批次上的平均位置 RMSE
 rmse_p_dekf       = mean(rmse_p_dekf_all, 2);
+rmse_p_cl_dekf    = mean(rmse_p_cl_dekf_all, 2);
 rmse_p_diekf      = mean(rmse_p_diekf_all, 2);
 rmse_p_diekf_admm = mean(rmse_p_diekf_admm_all, 2);
 rmse_p_dmlkf      = mean(rmse_p_dmlkf_all, 2);
@@ -196,10 +199,11 @@ veh_labels = [string((1:Vehicle_num)'); "Avg"];
 result_table = table( ...
     veh_labels, ...
     [rmse_p_dekf;       mean(rmse_p_dekf)], ...
+    [rmse_p_cl_dekf;    mean(rmse_p_cl_dekf)], ...
     [rmse_p_diekf;      mean(rmse_p_diekf)], ...
     [rmse_p_diekf_admm; mean(rmse_p_diekf_admm)], ...
     [rmse_p_dmlkf;      mean(rmse_p_dmlkf)], ...
-    'VariableNames', {'VehID', 'DEKF', 'DIEKF', 'DIEKF_ADMM', 'DMLKF'});
+    'VariableNames', {'VehID', 'DEKF', 'CL_DEKF', 'DIEKF', 'DIEKF_ADMM', 'DMLKF'});
 
 if save_flag
     if ~exist(result_dir, 'dir')
@@ -223,31 +227,31 @@ print_vehicle_results(result_table, repeat_count);
 % -------------------------------------------------------------------------
 function print_vehicle_results(T, repeat_count)
     if ~isnan(repeat_count)
-        fprintf('\n=================== 各车辆位置 RMSE 在 %d 个批次上的平均值 (单位: m) ===================\n', repeat_count);
+        fprintf('\n======================== 各车辆位置 RMSE 在 %d 个批次上的平均值 (单位: m) ========================\n', repeat_count);
     else
-        fprintf('\n=================== 各车辆位置 RMSE 在多个批次上的平均值 (单位: m) ===================\n');
+        fprintf('\n======================== 各车辆位置 RMSE 在多个批次上的平均值 (单位: m) ========================\n');
     end
-    fprintf(' VehID  |    DEKF     |    DIEKF    |  DIEKF_ADMM |    DMLKF\n');
-    fprintf('----------------------------------------------------------------------------------------\n');
-    
+    fprintf(' VehID  |    DEKF     |   CL_DEKF   |    DIEKF    |  DIEKF_ADMM |    DMLKF\n');
+    fprintf('------------------------------------------------------------------------------------------------\n');
+
     for i = 1:height(T)
         veh_label = string(T.VehID(i));
         if veh_label == "Avg" || veh_label == "Average"
-            fprintf('----------------------------------------------------------------------------------------\n');
-            fprintf('  Avg   |   %8.4f  |   %8.4f  |   %8.4f  |   %8.4f\n', ...
-                T.DEKF(i), T.DIEKF(i), T.DIEKF_ADMM(i), T.DMLKF(i));
+            fprintf('------------------------------------------------------------------------------------------------\n');
+            fprintf('  Avg   |   %8.4f  |   %8.4f  |   %8.4f  |   %8.4f  |   %8.4f\n', ...
+                T.DEKF(i), T.CL_DEKF(i), T.DIEKF(i), T.DIEKF_ADMM(i), T.DMLKF(i));
         else
             veh_id = str2double(veh_label);
             if ~isnan(veh_id)
-                fprintf('  %2d    |   %8.4f  |   %8.4f  |   %8.4f  |   %8.4f\n', ...
-                    veh_id, T.DEKF(i), T.DIEKF(i), T.DIEKF_ADMM(i), T.DMLKF(i));
+                fprintf('  %2d    |   %8.4f  |   %8.4f  |   %8.4f  |   %8.4f  |   %8.4f\n', ...
+                    veh_id, T.DEKF(i), T.CL_DEKF(i), T.DIEKF(i), T.DIEKF_ADMM(i), T.DMLKF(i));
             else
-                fprintf('  %-4s  |   %8.4f  |   %8.4f  |   %8.4f  |   %8.4f\n', ...
-                    veh_label, T.DEKF(i), T.DIEKF(i), T.DIEKF_ADMM(i), T.DMLKF(i));
+                fprintf('  %-4s  |   %8.4f  |   %8.4f  |   %8.4f  |   %8.4f  |   %8.4f\n', ...
+                    veh_label, T.DEKF(i), T.CL_DEKF(i), T.DIEKF(i), T.DIEKF_ADMM(i), T.DMLKF(i));
             end
         end
     end
-    fprintf('========================================================================================\n\n');
+    fprintf('================================================================================================\n\n');
 end
 
 % -------------------------------------------------------------------------
@@ -256,7 +260,7 @@ end
 % -------------------------------------------------------------------------
 function batch_trajectories = extract_batch( ...
         trajectories, batch_id, N_steps, N_uwb_per_batch)
-    
+
     Vehicle_num        = numel(fieldnames(trajectories));
     batch_trajectories = struct();
     idx_imu            = (batch_id - 1) * N_steps + (1:N_steps);
@@ -288,8 +292,8 @@ end
 % -------------------------------------------------------------------------
 function [Anchor_Mask, V2V_Mask] = build_topology( ...
         Vehicle_num, Anchor_num, neighbor_k, Anchor_Mask_flag)
-    
-     % --- 1. 基站拓扑：Anchor_Mask_flag=1 时启用三档掩码，为 0 时保持全 1 (全基站) ---
+
+    % --- 1. 基站拓扑：Anchor_Mask_flag=1 时启用三档掩码，为 0 时保持全 1 (全基站) ---
     Anchor_Mask = ones(Vehicle_num, Anchor_num);
     if Anchor_Mask_flag
         N_tier1 = round(0.3 * Vehicle_num);
@@ -340,7 +344,7 @@ end
 
 % -------------------------------------------------------------------------
 % 函数: run_batch
-% 功能: 在单个批次数据上同步执行 DEKF、DIEKF、DIEKF_ADMM、DMLKF 的预测与更新，并计算各车 RMSE
+% 功能: 在单个批次数据上同步执行 DEKF、CL_DEKF、DIEKF、DIEKF_ADMM、DMLKF 的预测与更新，并计算各车 RMSE
 % -------------------------------------------------------------------------
 function result = run_batch( ...
         trajectories, anchors, Anchor_Mask, V2V_Mask, ...
@@ -350,7 +354,7 @@ function result = run_batch( ...
         DMLKF_max_iter, DMLKF_beta_inv, ...
         DMLKF_ALPHA_SAFETY, DMLKF_print_flag, ...
         DIEKF_ADMM_iter, DIEKF_ADMM_GN_iter, DIEKF_ADMM_rho)
-    
+
     dt_imu = trajectories.V1.Time_true(2) - trajectories.V1.Time_true(1);
 
     % --- 1. 提取全网车辆初始状态 (自动叠加 init_pos_err_r，I级数据集下为0) ---
@@ -370,12 +374,18 @@ function result = run_batch( ...
         R0(:, :, i) = trajectories.(v_name).R_true(:, :, 1);
     end
 
-    % --- 2. 实例化并配置四个滤波器 ---
+    % --- 2. 实例化并配置五个滤波器 ---
     kf_dekf = DEKF(Vehicle_num, Anchor_num, anchors, dt_imu, p0, v0, R0);
     kf_dekf.IMU_Sigma_a   = Noise.IMU_Sigma_a;
     kf_dekf.IMU_Sigma_w   = Noise.IMU_Sigma_w;
     kf_dekf.UWB_sigma_anc = Noise.UWB_sigma_anc;
     kf_dekf.UWB_sigma_rel = Noise.UWB_sigma_rel;
+
+    kf_cl_dekf = CL_DEKF(Vehicle_num, Anchor_num, anchors, dt_imu, p0, v0, R0);
+    kf_cl_dekf.IMU_Sigma_a   = Noise.IMU_Sigma_a;
+    kf_cl_dekf.IMU_Sigma_w   = Noise.IMU_Sigma_w;
+    kf_cl_dekf.UWB_sigma_anc = Noise.UWB_sigma_anc;
+    kf_cl_dekf.UWB_sigma_rel = Noise.UWB_sigma_rel;
 
     kf_diekf = DIEKF(Vehicle_num, Anchor_num, anchors, dt_imu, ...
         p0, v0, R0, DIEKF_max_iter, Noise);
@@ -412,17 +422,18 @@ function result = run_batch( ...
     kf_dmlkf.beta_inv      = DMLKF_beta_inv;
     kf_dmlkf.print_flag    = DMLKF_print_flag;
 
-    % 若为携带初始位置误差的 II 级数据集，同步更新四个滤波器的初始协方差矩阵
+    % 若为携带初始位置误差的 II 级数据集，同步更新五个滤波器的初始协方差矩阵
     if has_init_err
         Sigma_0_single = blkdiag(diag(prior_std_vec.^2), (0.1^2)*eye(3), ((pi/180)^2)*eye(3));
         for i = 1:Vehicle_num
-            kf_dekf.Nodes{i}.Sigma  = Sigma_0_single;
-            kf_diekf.Nodes{i}.Sigma = Sigma_0_single;
-            
+            kf_dekf.Nodes{i}.Sigma    = Sigma_0_single;
+            kf_cl_dekf.Nodes{i}.Sigma = Sigma_0_single;
+            kf_diekf.Nodes{i}.Sigma   = Sigma_0_single;
+
             Ui_len_admm = length(kf_diekf_admm.U_list{i});
             Cell_admm   = repmat({Sigma_0_single}, 1, Ui_len_admm);
             kf_diekf_admm.Nodes{i}.SigmaJ = blkdiag(Cell_admm{:});
-            
+
             Ui_len_dmlkf = length(kf_dmlkf.U_list{i});
             Cell_dmlkf   = repmat({Sigma_0_single}, 1, Ui_len_dmlkf);
             kf_dmlkf.Nodes{i}.SigmaJ = blkdiag(Cell_dmlkf{:});
@@ -433,6 +444,9 @@ function result = run_batch( ...
     est_p_dekf       = zeros(N_steps, 3, Vehicle_num);
     est_v_dekf       = zeros(N_steps, 3, Vehicle_num);
     est_R_dekf       = zeros(3, 3, Vehicle_num, N_steps);
+    est_p_cl_dekf    = zeros(N_steps, 3, Vehicle_num);
+    est_v_cl_dekf    = zeros(N_steps, 3, Vehicle_num);
+    est_R_cl_dekf    = zeros(3, 3, Vehicle_num, N_steps);
     est_p_diekf      = zeros(N_steps, 3, Vehicle_num);
     est_v_diekf      = zeros(N_steps, 3, Vehicle_num);
     est_R_diekf      = zeros(3, 3, Vehicle_num, N_steps);
@@ -447,6 +461,9 @@ function result = run_batch( ...
         est_p_dekf(1, :, i)          = p0(3*i-2 : 3*i)';
         est_v_dekf(1, :, i)          = v0(3*i-2 : 3*i)';
         est_R_dekf(:, :, i, 1)       = R0(:, :, i);
+        est_p_cl_dekf(1, :, i)       = p0(3*i-2 : 3*i)';
+        est_v_cl_dekf(1, :, i)       = v0(3*i-2 : 3*i)';
+        est_R_cl_dekf(:, :, i, 1)    = R0(:, :, i);
         est_p_diekf(1, :, i)         = p0(3*i-2 : 3*i)';
         est_v_diekf(1, :, i)         = v0(3*i-2 : 3*i)';
         est_R_diekf(:, :, i, 1)      = R0(:, :, i);
@@ -473,6 +490,7 @@ function result = run_batch( ...
         end
 
         kf_dekf.predict(acc_m, gyro_m);
+        kf_cl_dekf.predict(acc_m, gyro_m);
         kf_diekf.predict(acc_m, gyro_m);
         kf_diekf_admm.predict(acc_m, gyro_m);
         kf_dmlkf.predict(acc_m, gyro_m);
@@ -496,6 +514,7 @@ function result = run_batch( ...
             uwb_rel_masked(V2V_Mask == 0)    = NaN;
 
             kf_dekf.update(uwb_anc_masked, uwb_rel_masked);
+            kf_cl_dekf.update(uwb_anc_masked, uwb_rel_masked);
             kf_diekf.update(uwb_anc_masked, uwb_rel_masked);
             kf_diekf_admm.update(uwb_anc_masked, uwb_rel_masked);
             kf_dmlkf.update(uwb_anc_masked, uwb_rel_masked);
@@ -506,6 +525,9 @@ function result = run_batch( ...
             est_p_dekf(k, :, i)          = kf_dekf.Nodes{i}.p';
             est_v_dekf(k, :, i)          = kf_dekf.Nodes{i}.v';
             est_R_dekf(:, :, i, k)       = kf_dekf.Nodes{i}.R;
+            est_p_cl_dekf(k, :, i)       = kf_cl_dekf.Nodes{i}.p';
+            est_v_cl_dekf(k, :, i)       = kf_cl_dekf.Nodes{i}.v';
+            est_R_cl_dekf(:, :, i, k)    = kf_cl_dekf.Nodes{i}.R;
             est_p_diekf(k, :, i)         = kf_diekf.Nodes{i}.p';
             est_v_diekf(k, :, i)         = kf_diekf.Nodes{i}.v';
             est_R_diekf(:, :, i, k)      = kf_diekf.Nodes{i}.R;
@@ -522,6 +544,9 @@ function result = run_batch( ...
     [result.rmse_p_dekf, rmse_v_dekf, rmse_att_dekf] = ...
         calc_rmse(trajectories, est_p_dekf, est_v_dekf, ...
         est_R_dekf, Vehicle_num, N_steps);
+    [result.rmse_p_cl_dekf, rmse_v_cl_dekf, rmse_att_cl_dekf] = ...
+        calc_rmse(trajectories, est_p_cl_dekf, est_v_cl_dekf, ...
+        est_R_cl_dekf, Vehicle_num, N_steps);
     [result.rmse_p_diekf, rmse_v_diekf, rmse_att_diekf] = ...
         calc_rmse(trajectories, est_p_diekf, est_v_diekf, ...
         est_R_diekf, Vehicle_num, N_steps);
@@ -534,10 +559,12 @@ function result = run_batch( ...
 
     % 保留全状态指标，便于后续需要时扩展输出
     result.rmse_v_dekf         = rmse_v_dekf;
+    result.rmse_v_cl_dekf      = rmse_v_cl_dekf;
     result.rmse_v_diekf        = rmse_v_diekf;
     result.rmse_v_diekf_admm   = rmse_v_diekf_admm;
     result.rmse_v_dmlkf        = rmse_v_dmlkf;
     result.rmse_att_dekf       = rmse_att_dekf;
+    result.rmse_att_cl_dekf    = rmse_att_cl_dekf;
     result.rmse_att_diekf      = rmse_att_diekf;
     result.rmse_att_diekf_admm = rmse_att_diekf_admm;
     result.rmse_att_dmlkf      = rmse_att_dmlkf;
@@ -549,7 +576,7 @@ end
 % -------------------------------------------------------------------------
 function [rmse_p, rmse_v, rmse_att] = calc_rmse( ...
         trajectories, est_p, est_v, est_R, Vehicle_num, N_steps)
-    
+
     rmse_p   = zeros(Vehicle_num, 1);
     rmse_v   = zeros(Vehicle_num, 1);
     rmse_att = zeros(Vehicle_num, 1);
