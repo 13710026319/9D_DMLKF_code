@@ -6,8 +6,6 @@ clc; clear; close all;
 Vehicle_num = 8;            
 Anchor_num  = 4;     
 neighbor_k  = 4 ; % [修改] 邻居数 (避免与下方主循环的 k 变量发生冲突)
-run_flag    = 1;   % 0: 若存在结果则直接打印不运行; 1: 强制重新运行
-save_flag   = 0;
 
 % 0.7为保留未知零偏以破坏先验 (1.0为完全补偿，0.7为补偿70%保留30%漂移)
 bias_comp_ratio = 1; 
@@ -15,24 +13,11 @@ bias_comp_ratio = 1;
 % 控制截取数据集的比例 (例如 0.8 表示只跑前 80% 的数据，1.0为全部)
 data_ratio  = 0.2;
 
-% 路径配置 (修改为 DEKF 的保存路径)
+% 路径配置
 data_dir = 'E:\DMLKF_code\Data';
-res_dir  = 'E:\DMLKF_code\EKF\DEKF\RESULT';
-if ~exist(res_dir, 'dir')
-    mkdir(res_dir);
-end
 data_file = fullfile(data_dir, sprintf('Trj_Veh%d_Anc%d_3D.mat', Vehicle_num, Anchor_num));
-res_file  = fullfile(res_dir, sprintf('DEKF_Veh%d_Anc%d_20.mat', Vehicle_num, Anchor_num));
 
-%% 2. 检查结果文件是否存在 (run_flag 机制)
-if run_flag == 0 && exist(res_file, 'file')
-    fprintf('检测到结果文件已存在，直接加载并打印结果 (若需重跑请置 run_flag=1)...\n');
-    load(res_file, 'rmse_p', 'rmse_v', 'rmse_att', 'mean_rmse_p', 'mean_rmse_v', 'mean_rmse_att');
-    print_results(Vehicle_num, rmse_p, rmse_v, rmse_att, mean_rmse_p, mean_rmse_v, mean_rmse_att);
-    return;
-end
-
-%% 3. 加载数据集
+%% 2. 加载数据集
 if ~exist(data_file, 'file')
     error('未找到数据集文件: %s\n请先运行生成脚本生成该数据！', data_file);
 end
@@ -45,7 +30,7 @@ fprintf('>> 实验设定的数据截取比例: %.1f%%\n', data_ratio * 100);
 fprintf('>> 实际运行步数 / 总步数: %d / %d\n', N_steps, N_steps_total);
 dt_imu = trajectories.V1.Time_true(2) - trajectories.V1.Time_true(1);
 
-%% 4. 生成静态拓扑掩码 (三档基站 + K-Regular 车间)
+%% 3. 生成静态拓扑掩码 (三档基站 + K-Regular 车间)
 % A. 基站掩码 (30% 全基站, 50% 半基站, 20% 无基站)
 N_tier1 = round(0.3 * Vehicle_num);
 N_tier2 = round(0.5 * Vehicle_num);
@@ -99,7 +84,7 @@ if ~isequal(V2V_Mask, V2V_Mask')
     error('V2V_Mask 矩阵非对称，请检查拓扑生成逻辑！');
 end
 
-%% 5. 初始化 DEKF 滤波器 (使用列向量锁定避免维度崩溃)
+%% 4. 初始化 DEKF 滤波器 (使用列向量锁定避免维度崩溃)
 p0 = zeros(3 * Vehicle_num, 1);
 v0 = zeros(3 * Vehicle_num, 1);
 R0 = zeros(3, 3, Vehicle_num);
@@ -130,7 +115,7 @@ for i = 1:Vehicle_num
     est_R(:, :, i, 1) = R0(:, :, i);
 end
 
-%% 6. 滤波主循环
+%% 5. 滤波主循环
 uwb_idx = 2; 
 UWB_Time_Vec = trajectories.V1.UWB_Anchor(:, 1);
 fprintf('开始迭代仿真 (共 %d 步)...\n', N_steps);
@@ -181,7 +166,7 @@ for k = 2:N_steps
     end
 end
 
-%% 7. 计算 RMSE
+%% 6. 计算 RMSE
 rmse_p = zeros(Vehicle_num, 1);
 rmse_v = zeros(Vehicle_num, 1);
 rmse_att = zeros(Vehicle_num, 1);
@@ -214,14 +199,7 @@ mean_rmse_p = mean(rmse_p);
 mean_rmse_v = mean(rmse_v);
 mean_rmse_att = mean(rmse_att);
 
-%% 8. 保存结果文件并打印
-% 解除保存注释，以保证后续 run_flag = 0 正常工作
-if save_flag == 1
-    save(res_file, 'est_p', 'est_v', 'est_R', 'rmse_p', 'rmse_v', 'rmse_att', ...
-                   'mean_rmse_p', 'mean_rmse_v', 'mean_rmse_att', ...
-                   'Anchor_Mask', 'V2V_Mask');
-    fprintf('运行完成，结果已保存至: %s\n', res_file);
-end
+%% 7. 打印结果
 print_results(Vehicle_num, rmse_p, rmse_v, rmse_att, mean_rmse_p, mean_rmse_v, mean_rmse_att);
 
 %% ==== 局部打印辅助函数 ====
