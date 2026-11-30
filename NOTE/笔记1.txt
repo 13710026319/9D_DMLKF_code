@@ -84,4 +84,5 @@
 
 
 2026.11.30
-1、今天参考论文Recursive Decentralized Collaborative Localization for Sparsely Communicating Robots 将其所提出的分布式协同定位EKF（CL_DEKF）复现了，该算法在论文中被证实其表现逼近集中式KEF。对比实验发现其表现良好，远胜于标准的DEKF，可视为原因：①、DEKF没有处理交叉协方差（数据乱伦问题），而CL_DEKF则是几乎精确追踪交叉协方差；②、对于实验中的双向相对测距，DEKF每个车本地只使用自己测邻居那一条作为更新，即一次UWB更新每个车只能更新一次。而CL_DEKF则 i->j 和 j->i 都有更新，对应于集中式EKF下两条有向相对测距对应两条UWB更新一致，这也是CL_DEKF 逼近 CEKF的原因。DEKF的做法相当于把相对测距数量砍半了。
+1、今天参考论文Recursive Decentralized Collaborative Localization for Sparsely Communicating Robots 将其所提出的分布式协同定位EKF（CL_DEKF）复现了，该算法在论文中被证实其表现逼近集中式KEF。对比实验发现其表现良好，远胜于标准的DEKF，可视为原因：①、DEKF没有处理交叉协方差（数据乱伦问题），而CL_DEKF则是几乎精确追踪交叉协方差；②、对于实验中的双向相对测距，集中式下EKF应该是两条相对测距对应两次UWB更新，而DEKF每个车本地只使用自己测邻居那一条作为更新，即一次UWB更新每个车只能更新一次；CL_DEKF则 i->j 和 j->i 都有更新，与CEKF下的更新一致，这也是CL_DEKF 逼近 CEKF的原因。DEKF的做法相当于把相对测距数量砍半了。
+2、目前发现DIEFK-ADMM的实现本质上没有论文支撑，更像是我自己设计的，不太严谨，考虑将其删除。后续保留DEKF,DIEKF,CL_DEKF,DMLKF，会再加入SCIF或者CIF
