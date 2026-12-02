@@ -19,12 +19,12 @@ bias_comp_ratio = 1;                    % IMU 零偏补偿比例
 data_ratio      = 1;                    % 每个批次的数据截取比例
 
 % 1.3 数据集与运行控制标志
-dataset_id = 'DEKF_DIEKF_DMLKF_20_II';  % 数据集标识
+dataset_id = 'DEKF_DIEKF_DMLKF_20_III';  % 数据集标识
 save_flag  = 1;                         % 是否保存实验结果至 CSV
 run_flag   = 1;                         % 1: 运行实验; 0: 仅读取并打印已有结果
 
 % 1.4 算法超参数与迭代配置
-DIEKF_max_iter          = 3;            % DIEKF 本地高斯牛顿最大迭代次数
+DIEKF_max_iter          = 1;            % DIEKF 本地高斯牛顿最大迭代次数
 CIF_sequent_update_flag = 0;            % CIF 相对测距模式 (0: 双向合并等效单次更新; 1: 逐条有向边串行)
 CIF_gamma_mode          = 'dmv';        % CIF 参数模式 ('dmv': gamma=1; 'ci': gamma=1-omega)
 
