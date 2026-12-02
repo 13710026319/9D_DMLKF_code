@@ -28,7 +28,7 @@ repeat_time   = 3;                              % 独立重复批次数量
 N_steps_total = N_steps * repeat_time;          % 所有批次拼接后的总步数
 
 % 1.3 数据集标识配置
-dataset_id = 'DEKF_DIEKF_DMLKF_20_I';
+dataset_id = 'DEKF_DIEKF_DMLKF_20_II';
 
 if Vehicle_num < 1 || Vehicle_num > 18, error('Vehicle_num must be in [1, 18].'); end
 if Anchor_num < 1 || Anchor_num > 30,   error('Anchor_num must be in [1, 30].'); end
@@ -55,8 +55,8 @@ IMU_noise_params.sigma_ba = 0.005;              % 加速度计零偏随机游走
 IMU_noise_params.sigma_bw = 0.0005;             % 陀螺仪零偏随机游走
 
 % 2.4 初始位置误差标准差配置 (m)
-position_prior_std_xy = 1.5;                    % XY 平面初始位置偏差标准差
-position_prior_std_z  = 1.0;                    % Z 轴初始位置偏差标准差
+position_prior_std_xy = 0.2;                    % XY 平面初始位置偏差标准差
+position_prior_std_z  = 0.2;                    % Z 轴初始位置偏差标准差
 std_vec = [position_prior_std_xy; position_prior_std_xy; position_prior_std_z];
 
 

@@ -21,7 +21,7 @@ end
 % 1.2 场景规模与批次时长配置
 Vehicle_num   = 8;                              % 车辆总数
 Anchor_num    = 4;                              % 启用的 UWB 基站数量
-t_end         = 20;                             % 单批次仿真时长 (s)
+t_end         = 60;                             % 单批次仿真时长 (s)
 N_steps       = round(t_end / dt_imu) + 1;      % 单批次 IMU 总步数
 repeat_time   = 1;                              % 独立重复批次数量
 N_steps_total = N_steps * repeat_time;          % 所有批次拼接后的总步数
