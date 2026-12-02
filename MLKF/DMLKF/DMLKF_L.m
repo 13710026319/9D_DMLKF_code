@@ -49,12 +49,15 @@ classdef DMLKF_L < handle
     end
     
     methods
-        function obj = DMLKF_L(Vehicle_num, Anchor_num, anchors, dt_imu, p0, v0, R0, V2V_Mask, max_iter, L_hop, Noise)
+        function obj = DMLKF_L(Vehicle_num, Anchor_num, anchors, dt_imu, p0, v0, R0, V2V_Mask, max_iter, Noise, ALPHA_SAFETY, L_hop)
             if nargin < 9 || isempty(max_iter)
                 max_iter = 200;
             end
-            if nargin < 10 || isempty(L_hop)
-                L_hop = 1; % 默认降级为 1-hop
+            if nargin >= 11 && ~isempty(ALPHA_SAFETY)
+                obj.ALPHA_SAFETY = ALPHA_SAFETY;
+            end
+            if nargin < 12 || isempty(L_hop)
+                L_hop = 1; % 放在最后，未传入时默认降级为 1-hop
             end
 
             obj.Vehicle_num = Vehicle_num;
@@ -71,8 +74,8 @@ classdef DMLKF_L < handle
             obj.UWB_sigma_anc = 0.18;                  
             obj.UWB_sigma_rel = 0.18;   
 
-            % 外部噪声参数覆盖
-            if nargin >= 11 && ~isempty(Noise) && isstruct(Noise)
+            % 外部噪声参数覆盖 (此时 Noise 是第 10 个参数)
+            if nargin >= 10 && ~isempty(Noise) && isstruct(Noise)
                 if isfield(Noise, 'IMU_Sigma_a'),   obj.IMU_Sigma_a   = Noise.IMU_Sigma_a;   end
                 if isfield(Noise, 'IMU_Sigma_w'),   obj.IMU_Sigma_w   = Noise.IMU_Sigma_w;   end
                 if isfield(Noise, 'UWB_sigma_anc'), obj.UWB_sigma_anc = Noise.UWB_sigma_anc; end
