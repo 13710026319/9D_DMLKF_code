@@ -5,6 +5,7 @@
 % [测量掩码] 为 CMLKF 施加与 DMLKF_L 完全相同的相对测距掩码（只改调用侧，
 %            不修改 CMLKF 类本身），保证两者在同一张测量图下进行公平对比。
 % 数据集源于DMLKF_code/Data
+% 用的pure数据集，使用CMLKF/DMLKF_L的默认UWB噪声参数，均为0.18，IMU分别为0.25，0.025
 % =========================================================================
 clc; clear; close all;
 
@@ -18,8 +19,14 @@ bias_comp_ratio = 1;
 data_ratio      = 0.2;  % 数据集截取比例
 
 % 运行与保存控制标志
-save_flag = 1;          % 1: 保存汇总表(CSV)与对比图(PNG); 0: 不保存
+save_flag = 0;          % 1: 保存汇总表(CSV)与对比图(PNG); 0: 不保存
 run_flag  = 1;          % 1: 运行实验; 0: 仅读取已有结果并打印、绘图
+
+% 显式定义滤波器噪声参数（供 CMLKF 与 DMLKF_L 共用）
+IMU_Sigma_a   = (0.25)^2 * eye(3);
+IMU_Sigma_w   = (0.025)^2 * eye(3);
+UWB_sigma_anc = 0.18;
+UWB_sigma_rel = 0.18;
 
 % 路径配置（锁定在当前脚本所在的 DMLKF_L_Test 文件夹下）
 test_dir    = fileparts(mfilename('fullpath'));
@@ -115,6 +122,11 @@ kf_cmlkf          = CMLKF(Vehicle_num, Anchor_num, anchors, dt_imu, p0, v0, R0);
 kf_cmlkf.beta_inv = 0.01;
 kf_cmlkf.max_iter = 30;
 
+kf_cmlkf.IMU_Sigma_a   = IMU_Sigma_a;
+kf_cmlkf.IMU_Sigma_w   = IMU_Sigma_w;
+kf_cmlkf.UWB_sigma_anc = UWB_sigma_anc;
+kf_cmlkf.UWB_sigma_rel = UWB_sigma_rel;
+
 est_p_cmlkf = zeros(N_steps, 3, Vehicle_num);
 est_v_cmlkf = zeros(N_steps, 3, Vehicle_num);
 est_R_cmlkf = zeros(3, 3, Vehicle_num, N_steps);
@@ -180,7 +192,14 @@ for test_idx = 1:length(L_test_list)
     
     % prue数据集不会有RMSE回升，200次迭代完全足够收敛，可以测试更小的iter提高运行速度
     kf_dmlkf_max_iter = 130; 
-    kf_dmlkf          = DMLKF_L(Vehicle_num, Anchor_num, anchors, dt_imu, p0, v0, R0, V2V_Mask, kf_dmlkf_max_iter, L); 
+
+    Noise.IMU_Sigma_a   = IMU_Sigma_a;
+    Noise.IMU_Sigma_w   = IMU_Sigma_w;
+    Noise.UWB_sigma_anc = UWB_sigma_anc;
+    Noise.UWB_sigma_rel = UWB_sigma_rel;
+
+    kf_dmlkf = DMLKF_L(Vehicle_num, Anchor_num, anchors, dt_imu, p0, v0, R0, V2V_Mask, kf_dmlkf_max_iter, Noise, [], L);
+
     kf_dmlkf.beta_inv = 0.01;
     kf_dmlkf.epsilon  = 1e-8;    % 关键；不设就是类默认的 1e-4
     kf_dmlkf.max_step = 1;       % 可留 1 或 Inf，无影响

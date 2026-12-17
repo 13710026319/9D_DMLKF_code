@@ -24,7 +24,7 @@ save_flag  = 1;                         % 是否保存实验结果至 CSV
 run_flag   = 1;                         % 1: 运行实验; 0: 仅读取并打印已有结果
 
 % 1.4 算法超参数与迭代配置
-DIEKF_max_iter          = 1;            % DIEKF 本地高斯牛顿最大迭代次数
+DIEKF_max_iter          = 2;            % DIEKF 本地高斯牛顿最大迭代次数
 CIF_sequent_update_flag = 0;            % CIF 相对测距模式 (0: 双向合并等效单次更新; 1: 逐条有向边串行)
 CIF_gamma_mode          = 'dmv';        % CIF 参数模式 ('dmv': gamma=1; 'ci': gamma=1-omega)
 
@@ -391,9 +391,9 @@ function result = run_batch( ...
     kf_cl_dekf.UWB_sigma_anc = Noise.UWB_sigma_anc;
     kf_cl_dekf.UWB_sigma_rel = Noise.UWB_sigma_rel;
 
-    kf_dmlkf = DMLKF(Vehicle_num, Anchor_num, anchors, dt_imu, ...
+    kf_dmlkf = DMLKF_L(Vehicle_num, Anchor_num, anchors, dt_imu, ...
         p0, v0, R0, V2V_Mask, DMLKF_max_iter, Noise, ...
-        DMLKF_ALPHA_SAFETY);
+        DMLKF_ALPHA_SAFETY,1);
     kf_dmlkf.IMU_Sigma_a   = Noise.IMU_Sigma_a;
     kf_dmlkf.IMU_Sigma_w   = Noise.IMU_Sigma_w;
     kf_dmlkf.UWB_sigma_anc = Noise.UWB_sigma_anc;

@@ -251,9 +251,14 @@ classdef DIEKF < handle
                 S_fin     = H_final * Sigma_i * H_final' + R_mat_fin;
                 K_fin     = (Sigma_i * H_final') / S_fin;
                 
+                % I9 = eye(9);
+                % Temp = I9 - K_fin * H_final;
+                % Sigma_new = Temp * Sigma_i * Temp' + K_fin * R_mat_fin * K_fin';
+                % Sigma_new = (Sigma_new + Sigma_new') / 2;
+                
                 I9 = eye(9);
-                Temp = I9 - K_fin * H_final;
-                Sigma_new = Temp * Sigma_i * Temp' + K_fin * R_mat_fin * K_fin';
+                Temp = I9 - K * H_i;
+                Sigma_new = Temp * Sigma_i * Temp' + K * R_mat * K';
                 Sigma_new = (Sigma_new + Sigma_new') / 2;
                 
                 % E. 状态流形收回 (Retraction)

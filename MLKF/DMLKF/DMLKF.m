@@ -459,7 +459,15 @@ classdef DMLKF < handle
                 [U, ~, V] = svd(R_new);
                 obj.Nodes{i}.R = U * V';
                 
-                obj.Nodes{i}.SigmaJ = SigmaJ_post;
+                % --- ESKF 协方差重置 (Reset Jacobian) ---
+                G_reset_joint = eye(dim_i);
+                for c_idx = 1:Ui_len
+                    dphi_c = theta_joint(9*c_idx-2 : 9*c_idx);
+                    G_reset_joint(9*c_idx-2 : 9*c_idx, 9*c_idx-2 : 9*c_idx) = eye(3) - 0.5 * obj.skew(dphi_c);
+                end
+                
+                SigmaJ_post = G_reset_joint * SigmaJ_post * G_reset_joint';
+                obj.Nodes{i}.SigmaJ = (SigmaJ_post + SigmaJ_post') / 2;
             end
         end
         

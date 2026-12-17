@@ -6,19 +6,25 @@
 clc; clear; close all;
 
 %% 1. 实验参数与运行配置
-Vehicle_num = 8;            
-Anchor_num  = 4;             
-K_test_list = 4:7;      % 邻居数列表
+Vehicle_num = 16;            
+Anchor_num  = 3;             
+K_test_list = 4:15;      % 邻居数列表
 
 % 保留一定比例的零偏误差以破坏 IMU 先验，凸显测距优化优势 (1.0为完全补偿, 0.7为保留30%漂移)
 bias_comp_ratio = 1; 
 
 % [数据集截取比例] (例如: 0.2 表示只取前 20% 的数据进行测试，1.0 为完整测试)
-data_ratio = 1;
+data_ratio = 0.2;
 
 % 运行与保存控制标志
 save_flag  = 1;         % 1: 保存汇总表(CSV)与对比图(PNG); 0: 不保存
 run_flag   = 1;         % 1: 运行实验; 0: 仅读取已有结果并打印、绘图
+
+% 统一注入给 CMLKF 与 DMLKF_V1 的滤波器噪声参数
+Noise.IMU_Sigma_a   = (0.25)^2  * eye(3);   % sigma_na = 0.25
+Noise.IMU_Sigma_w   = (0.025)^2 * eye(3);   % sigma_nw = 0.025
+Noise.UWB_sigma_anc = 0.18;                  % sigma_anc = 0.18
+Noise.UWB_sigma_rel = 0.18;                  % sigma_rel = 0.18
 
 % 路径配置（锁定在当前脚本所在的 V1_CMLKF 文件夹下）
 test_dir    = fileparts(mfilename('fullpath'));
@@ -101,6 +107,12 @@ kf_cmlkf = CMLKF(Vehicle_num, Anchor_num, anchors, dt_imu, p0, v0, R0);
 kf_cmlkf.beta_inv = 0.01;
 kf_cmlkf.max_iter = 30;
 
+% 显式写入统一噪声参数
+kf_cmlkf.IMU_Sigma_a   = Noise.IMU_Sigma_a;
+kf_cmlkf.IMU_Sigma_w   = Noise.IMU_Sigma_w;
+kf_cmlkf.UWB_sigma_anc = Noise.UWB_sigma_anc;
+kf_cmlkf.UWB_sigma_rel = Noise.UWB_sigma_rel;
+
 % 预分配估计容器，长度限制为 N_steps
 est_p_cmlkf = zeros(N_steps, 3, Vehicle_num);
 est_v_cmlkf = zeros(N_steps, 3, Vehicle_num);
@@ -166,6 +178,13 @@ for test_idx = 1:length(K_test_list)
     V2V_Mask = generate_v2v_mask(Vehicle_num, K);
     
     kf_dmlkf          = DMLKF_V1(Vehicle_num, Anchor_num, anchors, dt_imu, p0, v0, R0);
+
+    % 显式写入与 CMLKF 完全一致的噪声参数
+    kf_dmlkf.IMU_Sigma_a   = Noise.IMU_Sigma_a;
+    kf_dmlkf.IMU_Sigma_w   = Noise.IMU_Sigma_w;
+    kf_dmlkf.UWB_sigma_anc = Noise.UWB_sigma_anc;
+    kf_dmlkf.UWB_sigma_rel = Noise.UWB_sigma_rel;
+
     kf_dmlkf.beta_inv = 0.01;
     kf_dmlkf.max_iter = 30;
 
@@ -292,13 +311,13 @@ function plot_summary_results(T, plot_file, do_save)
     dmlkf_T   = T(string(T.Method) == "DMLKF", :);
     dmlkf_T   = sortrows(dmlkf_T, 'Neighbors_K');
 
-    fig = figure('Name', 'DMLKF_V1 VS CMLKF', 'Color', 'w');
+    fig = figure('Name', 'DMLKF VS CMLKF', 'Color', 'w');
     hold on; grid on; box on;
 
     % 绘制 DMLKF_V1 曲线
     plot(dmlkf_T.Neighbors_K, dmlkf_T.Pos_RMSE, 'o-', 'LineWidth', 1.8, ...
         'MarkerSize', 7, 'MarkerFaceColor', 'w', ...
-        'Color', [0.85 0.20 0.15], 'DisplayName', 'DMLKF_V1');
+        'Color', [0.85 0.20 0.15], 'DisplayName', 'DMLKF');
 
     % 绘制 CMLKF 基准水平线
     if ~isempty(cmlkf_row)
@@ -327,7 +346,7 @@ function plot_summary_results(T, plot_file, do_save)
     ytickformat('%.4f');
     xlabel('DMLKF_V1 neighbor', 'Interpreter', 'none');
     ylabel('RMSE');
-    title('DMLKF_V1 VS CMLKF', 'Interpreter', 'none');
+    title('DMLKF VS CMLKF', 'Interpreter', 'none');
     legend('Location', 'northeast', 'Interpreter', 'none');
 
     % 按需保存 PNG 图片
