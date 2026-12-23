@@ -19,9 +19,9 @@ bias_comp_ratio = 1;                    % IMU 零偏补偿比例
 data_ratio      = 1;                    % 每个批次的数据截取比例
 
 % 1.3 数据集与运行控制标志
-dataset_id = 'DEKF_DIEKF_DMLKF_20_A';  % 数据集标识
-save_flag  = 1;                         % 是否保存实验结果至 CSV
-run_flag   = 0;                         % 1: 运行实验; 0: 仅读取并打印已有结果
+dataset_id = 'DEKF_DIEKF_DMLKF_20_III';  % 数据集标识
+save_flag  = 0;                         % 是否保存实验结果至 CSV
+run_flag   = 1;                         % 1: 运行实验; 0: 仅读取并打印已有结果
 
 % 1.4 算法超参数与迭代配置
 DIEKF_max_iter          = 2;            % DIEKF 本地高斯牛顿最大迭代次数
@@ -31,9 +31,9 @@ CIF_gamma_mode          = 'dmv';        % CIF 参数模式 ('dmv': gamma=1; 'ci'
 % DMLKF参数
 DMLKF_max_iter     = 10;                % DMLKF 20s->10 60s->20~30
 DMLKF_beta_inv     = 70;                % DMLKF 随数据集时常增加可适当降低 20s->70  60s->5
-DMLKF_ALPHA_SAFETY = 2;                 % DMLKF 随数据集时常增加可适当提高 20s->1 60s->2
+DMLKF_ALPHA_SAFETY = 1;                 % DMLKF 随数据集时常增加可适当提高 20s->1 60s->2
 DMLKF_print_flag   = 0;                 % DMLKF 调试信息打印开关
-
+Concensus_level    = 2;                 % DMLKF 共识等级
 
 %% 2. 路径配置与数据集加载
 % -------------------------------------------------------------------------
@@ -116,7 +116,7 @@ if isfield(S, 'scenario') && isfield(S.scenario, 'initial_position_error')
     has_init_err        = true;
     prior_std_vec       = S.scenario.position_prior_std_vec(:);
     initial_pos_err_all = S.scenario.initial_position_error;
-    fprintf('>> 检测到 II 级数据集：启用初始位置偏差 (Std = [%.2f, %.2f, %.2f] m)\n', ...
+    fprintf('>> 初始位置偏差 (Std = [%.2f, %.2f, %.2f] m)\n', ...
         prior_std_vec(1), prior_std_vec(2), prior_std_vec(3));
 else
     has_init_err        = false;
@@ -162,7 +162,7 @@ for r = 1:repeat_count
         init_pos_err_r, prior_std_vec, has_init_err, ...
         DIEKF_max_iter, CIF_sequent_update_flag, CIF_gamma_mode, ...
         DMLKF_max_iter, DMLKF_beta_inv, ...
-        DMLKF_ALPHA_SAFETY, DMLKF_print_flag);
+        DMLKF_ALPHA_SAFETY, DMLKF_print_flag, Concensus_level);
 
     % 记录当前批次各车辆的位置 RMSE
     rmse_p_dekf_all(:, r)    = batch_result.rmse_p_dekf;
@@ -341,7 +341,7 @@ function result = run_batch( ...
         init_pos_err_r, prior_std_vec, has_init_err, ...
         DIEKF_max_iter, CIF_sequent_update_flag, CIF_gamma_mode, ...
         DMLKF_max_iter, DMLKF_beta_inv, ...
-        DMLKF_ALPHA_SAFETY, DMLKF_print_flag)
+        DMLKF_ALPHA_SAFETY, DMLKF_print_flag, Concensus_level)
 
     dt_imu = trajectories.V1.Time_true(2) - trajectories.V1.Time_true(1);
 
@@ -393,7 +393,7 @@ function result = run_batch( ...
 
     kf_dmlkf = DMLKF_L(Vehicle_num, Anchor_num, anchors, dt_imu, ...
         p0, v0, R0, V2V_Mask, DMLKF_max_iter, Noise, ...
-        DMLKF_ALPHA_SAFETY,1);
+        DMLKF_ALPHA_SAFETY, Concensus_level);
     kf_dmlkf.IMU_Sigma_a   = Noise.IMU_Sigma_a;
     kf_dmlkf.IMU_Sigma_w   = Noise.IMU_Sigma_w;
     kf_dmlkf.UWB_sigma_anc = Noise.UWB_sigma_anc;
