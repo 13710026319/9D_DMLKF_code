@@ -7,12 +7,12 @@ clc; clear; close all;
 % --- 1.1 场景规模与拓扑参数 ---
 Vehicle_num = 8;                        % 协同车辆总数
 Anchor_num  = 4;                        % UWB 基站总数
-neighbor_k  = 7;                        % 车间通信拓扑邻居数
+neighbor_k  = 4;                        % 车间通信拓扑邻居数
 
 % --- 1.2 数据集与截取比例配置 ---
 dataset_name    = 'Trj_Veh8_Anc4_pure.mat';
 bias_comp_ratio = 1;                    % IMU 零偏补偿比例
-data_ratio      = 0.2;                  % 数据截取比例
+data_ratio      = 0.1;                  % 数据截取比例
 
 % --- 1.3 初始状态先验标准差与固定初始误差模式 ---
 initial_position_std_xy  = 1;
@@ -31,32 +31,33 @@ initial_position_std_vec = [initial_position_std_xy; ...
 initial_position_error   = initial_position_std_vec .* initial_error_pattern;
 
 % --- 1.4 运行与保存控制标志 ---
-run_flag  = 0;                          % 1: 运行实验; 0: 仅读取并绘图
+run_flag  = 1;                          % 1: 运行实验; 0: 仅读取并绘图
 save_flag = 1;                          % 1: 保存 CSV 与图片; 0: 不保存
 
 % --- 1.5 迭代次数与优化超参数配置 ---
 V1_max_iter       = 30;
+
 % DMLKF_iter_groups = {
-%     [1 3 5 7 10], ...
-%     [20 15], ...
-%     [25], ...
-%     [30], ...
-%     [35]
+%     [1 3 5], ...
+%     [7 10], ...
+%     [15], ...
+%     [20], ...
+%     [25]
 % };
 
 DMLKF_iter_groups = {
     [1 3 5], ...
-    [7 10], ...
-    [15], ...
-    [20], ...
-    [25]
+    [7 ], ...
+    [9], ...
+    [11], ...
+    [13]
 };
 
 V1_beta_inv        = 0.2;
 V1_max_step        = Inf;
 DMLKF_beta_inv     = 0.2;
 DMLKF_max_step     = Inf;
-DMLKF_ALPHA_SAFETY = 1;
+DMLKF_ALPHA_SAFETY = 2;
 DMLKF_epsilon      = 1e-4;
 
 max_wait_hours     = 6;                 % 并行任务最大等待时间 (小时)

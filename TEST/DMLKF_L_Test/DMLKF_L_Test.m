@@ -19,8 +19,8 @@ bias_comp_ratio = 1;
 data_ratio      = 0.2;  % 数据集截取比例
 
 % 运行与保存控制标志
-save_flag = 0;          % 1: 保存汇总表(CSV)与对比图(PNG); 0: 不保存
-run_flag  = 1;          % 1: 运行实验; 0: 仅读取已有结果并打印、绘图
+save_flag = 1;          % 1: 保存汇总表(CSV)与对比图(PNG); 0: 不保存
+run_flag  = 0;          % 1: 运行实验; 0: 仅读取已有结果并打印、绘图
 
 % 显式定义滤波器噪声参数（供 CMLKF 与 DMLKF_L 共用）
 IMU_Sigma_a   = (0.25)^2 * eye(3);
@@ -341,9 +341,10 @@ function plot_summary_results(T, plot_file, do_save)
             'LineWidth', 2, 'LabelHorizontalAlignment', 'left', ...
             'DisplayName', 'CMLKF');
     end
+    
 
     % 坐标轴、空字符串标题与图例配置
-    xlabel('communicational level', 'FontSize', 12, 'FontWeight', 'bold');
+    xlabel('Communicational Level', 'FontSize', 12, 'FontWeight', 'bold');
     ylabel('RMSE', 'FontSize', 12, 'FontWeight', 'bold');
     title('');
 
