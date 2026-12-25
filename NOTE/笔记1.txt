@@ -90,3 +90,5 @@
 2026.12.1
 1、今天参考Cooperative Localization Under Limited Connectivity (DMV）将CIF进行了复现，加入了分布式对比当中。目前在I级数据集下常见的结果是DEKF>DIEKF>CIF>CL_DEKF>DMLKF，这是合理的，只是有时候莫名其妙出现CL_DEKF>CIF的不合理现象，可能是个别数据集异常了。
 
+2026.12.25
+1、为了开题报告，今天在分布式实验里面把ADMM加了进来（ADMM_compare），暂定的rho=30, iter =10，使用DEKF_DIEKF_DMLKF_20_A数据集

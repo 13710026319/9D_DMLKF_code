@@ -30,7 +30,7 @@ CIF_gamma_mode          = 'dmv';        % CIF 参数模式 ('dmv': gamma=1; 'ci'
 
 % DIEKF_ADMM 参数
 DIEKF_ADMM_iter = 10;                   % DIEKF_ADMM 迭代次数
-DIEKF_ADMM_rho  = 25;                   % DIEKF_ADMM 惩罚参数
+DIEKF_ADMM_rho  = 30;                   % DIEKF_ADMM 惩罚参数
 
 % DMLKF参数
 DMLKF_iter         = 10;                % DMLKF 20s->10 60s->20~30
