@@ -7,28 +7,35 @@ clc; clear; close all;
 % --- 1.1 场景规模与拓扑参数 ---
 Vehicle_num = 8;                        % 协同车辆总数
 Anchor_num  = 4;                        % UWB 基站总数
-neighbor_k  = 4;                        % 车间通信拓扑邻居数
+neighbor_k  = 7;                        % 车间通信拓扑邻居数
 
 % --- 1.2 数据集与截取比例配置 ---
 dataset_name    = 'Trj_Veh8_Anc4_pure.mat';
 bias_comp_ratio = 1;                    % IMU 零偏补偿比例
 data_ratio      = 0.1;                  % 数据截取比例
 
-% --- 1.3 初始状态先验标准差与固定初始误差模式 ---
+% --- 1.3 初始状态先验标准差与初始误差 ---
 initial_position_std_xy  = 1;
 initial_position_std_z   = 0.6;
 initial_velocity_std     = 0.1;
 initial_attitude_std_deg = 1;
 
-% 固定初始位置误差模式，按 XY/Z 先验标准差缩放
+initial_position_std_vec = [initial_position_std_xy; ...
+    initial_position_std_xy; initial_position_std_z];
+
+initial_error_seed       = 20261225;
+% 固定随机种子，按初始位置先验标准差生成可复现的初始位置误差。
+% rng(initial_error_seed, 'twister');
+% initial_position_error   = initial_position_std_vec .* ...
+%     randn(3, Vehicle_num);
+
+% 原固定初始误差模式仅保留作参考：
 initial_error_pattern = [
      1.44  0.96  0.60  0.36 -0.36 -0.60 -0.96 -1.44;
      0.60 -1.44  0.96 -0.36  0.36 -0.96  1.44 -0.60;
      0.96  1.44 -0.36 -0.60  0.60  0.36 -1.44 -0.96
 ];
-initial_position_std_vec = [initial_position_std_xy; ...
-    initial_position_std_xy; initial_position_std_z];
-initial_position_error   = initial_position_std_vec .* initial_error_pattern;
+initial_position_error = initial_position_std_vec .* initial_error_pattern;
 
 % --- 1.4 运行与保存控制标志 ---
 run_flag  = 1;                          % 1: 运行实验; 0: 仅读取并绘图
@@ -37,27 +44,19 @@ save_flag = 1;                          % 1: 保存 CSV 与图片; 0: 不保存
 % --- 1.5 迭代次数与优化超参数配置 ---
 V1_max_iter       = 30;
 
-% DMLKF_iter_groups = {
-%     [1 3 5], ...
-%     [7 10], ...
-%     [15], ...
-%     [20], ...
-%     [25]
-% };
-
 DMLKF_iter_groups = {
     [1 3 5], ...
-    [7 ], ...
-    [9], ...
-    [11], ...
-    [13]
+    [7 9], ...
+    [10], ...
+    [13], ...
+    [15]
 };
 
 V1_beta_inv        = 0.2;
 V1_max_step        = Inf;
 DMLKF_beta_inv     = 0.2;
 DMLKF_max_step     = Inf;
-DMLKF_ALPHA_SAFETY = 2;
+DMLKF_ALPHA_SAFETY = 1;
 DMLKF_epsilon      = 1e-4;
 
 max_wait_hours     = 6;                 % 并行任务最大等待时间 (小时)
@@ -108,6 +107,7 @@ cfg.bias_comp_ratio          = bias_comp_ratio;
 cfg.data_ratio               = data_ratio;
 cfg.initial_position_error   = initial_position_error;
 cfg.initial_position_std_vec = initial_position_std_vec;
+cfg.initial_error_seed       = initial_error_seed;
 cfg.initial_velocity_std     = initial_velocity_std;
 cfg.initial_attitude_std_deg = initial_attitude_std_deg;
 cfg.V1_max_iter              = V1_max_iter;
